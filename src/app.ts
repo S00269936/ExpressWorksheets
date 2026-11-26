@@ -14,7 +14,7 @@ import authRoutes from './routes/auth';
  
 
 const app: Application = express();
-
+app.use(cors());
 
 
 app.get("/ping", async (_req : Request, res: Response) => { 
@@ -52,7 +52,7 @@ app.use((req, _res, next) => {
     next();
 })
 
-app.use(cors());
+
 
 app.use((_req, _res, next) => setTimeout(next, 2000));
  app.use('/api/v1/cars', logRequest, carRoutes); //tell app to use the carRoutes for any requests that start with /cars
