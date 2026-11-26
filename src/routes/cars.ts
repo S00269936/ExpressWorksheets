@@ -4,6 +4,7 @@ import { authenticateKey } from '../middleware/auth.middleware';
 import {validate} from '../middleware/validate.middleware';
 import {createCarZSchema}  from '../models/cars';
 import {carParamsSchema} from '../models/cars';
+import { authenticateJWT } from '../middleware/auth.middleware';
 
 
  
@@ -24,7 +25,7 @@ router.post('/', validate(createCarZSchema), carController.createCar);
 
 router.put('/:id', carController.updateCar); 
 
-router.delete('/:id', carController.deleteCar); 
+router.delete('/:id', authenticateJWT, validate(carParamsSchema), carController.deleteCar);
 
  
 
