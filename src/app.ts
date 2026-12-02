@@ -6,6 +6,7 @@ import swaggerUi from 'swagger-ui-express';
 import { errorHandler } from "./middleware/errorhandler.middleware";
 import cors from 'cors';
 import authRoutes from './routes/auth';
+import cookieParser from 'cookie-parser';
 
 
 
@@ -14,7 +15,9 @@ import authRoutes from './routes/auth';
  
 
 const app: Application = express();
-app.use(cors());
+app.use(cors( {origin: 'http://localhost:5050',   
+  credentials: true})) //set as an environment variable
+
 
 
 app.get("/ping", async (_req : Request, res: Response) => { 
@@ -47,6 +50,7 @@ app.get("/pung", async (_req : Request, res: Response) => {
 });
 app.use(express.json()); 
 app.use('/api/v1/auth', authRoutes);
+app.use(cookieParser());
 app.use((req, _res, next) => {
     console.log(`${req.method} ${req.originalUrl}`);
     next();

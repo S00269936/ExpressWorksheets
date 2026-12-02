@@ -1,22 +1,32 @@
 import argon2 from 'argon2';
 import { UserModel } from '../models/users';
-import { mongo } from 'mongoose';
+import { mongo, Types } from 'mongoose';
 import { UserAlreadyExistsError, UnauthorizedError } from '../apperrors/apperror';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env';
+import crypto from 'node:crypto'
+import { RefreshTokenModel } from '../models/refreshToken';
 
 // What we put inside the token. Remember: anyone can read the payload,
 // so never put anything secret (like the password hash) in here.
-export interface TokenPayload {
-    sub: string;     // the user's _id
-    email: string;
-  }
+export interface TokenPayload{
+  sub: string;
+  email: string;
+  name: string;
+}
   
   export interface PublicUser {
     _id: string;
     name: string;
     email: string;
   }
+
+  // What login and refresh hand back to the controller
+export interface AuthTokens {
+  accessToken: string;  // short-lived JWT, sent in the JSON body
+  refreshToken: string; // long-lived random string, sent as an httpOnly cookie
+}
+
   
   
   // OWASP minimum settings for Argon2id: 19 MiB memory, 2 iterations, 1 thread
@@ -62,7 +72,7 @@ export interface TokenPayload {
         return jwt.verify(token, env.jwtSecret, { algorithms: ['HS256'] }) as TokenPayload;
       }
 
-      async login(email: string, password: string): Promise<string> {
+      async login(email: string, password: string): Promise<AuthTokens> {
 
         const user = await UserModel.findOne({ email }).select('+passwordHash');
     
@@ -81,10 +91,34 @@ export interface TokenPayload {
           await user.save();
         }
     
-        return this.createToken({ sub: user._id.toString(), email: user.email });
+        return this.issueTokens(user);
       }
 
-      
+      // SHA-256 (not Argon2) is fine here: the token is long and random, so there's
+  // nothing to brute-force, and a fast hash lets us look it up directly.
+  private hashRefreshToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private async issueTokens(user: { _id: Types.ObjectId; email: string; name: string }): Promise<AuthTokens> {
+    // 32 random bytes: far too many possibilities to guess
+    const refreshToken = crypto.randomBytes(32).toString('base64url');
+    
+    await RefreshTokenModel.create({
+      tokenHash: this.hashRefreshToken(refreshToken),
+      userId: user._id,
+      expiresAt: new Date(Date.now() + 7*24*60*60*1000), //this should be an env variable
+    });
+
+    const accessToken = this.createToken({
+      sub: user._id.toString(),
+      email: user.email,
+      name: user.name,
+    });
+
+    return { accessToken, refreshToken };
+  }
+
     
   }
   
