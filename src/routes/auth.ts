@@ -15,6 +15,8 @@ const carController = new CarController();
 router.post('/register', validate(registerZSchema), authController.register);
 router.post('/login', validate(loginZSchema), authController.login);
 router.get('/me', authenticateJWT, authController.me);
+router.post('/refresh', authController.refresh);
+router.post('/logout', authController.logout);
 //router.delete('/:id', authenticateJWT, validate(carParamsSchema), carController.deleteCar);
 
 
