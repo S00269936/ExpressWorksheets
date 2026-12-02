@@ -15,7 +15,7 @@ import cookieParser from 'cookie-parser';
  
 
 const app: Application = express();
-app.use(cors( {origin: 'http://localhost:5050',   
+app.use(cors( {origin: 'http://localhost:4200',   
   credentials: true})) //set as an environment variable
 
 
